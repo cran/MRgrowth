@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Donald T. McKnight" />
+
+<meta name="date" content="2026-04-06" />
+
+<title>MRgrowth: Growth Models for Mark-Recapture Data</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">MRgrowth: Growth Models for Mark-Recapture
+Data</h1>
+<h4 class="author">Donald T. McKnight</h4>
+<h4 class="date">2026-04-06</h4>
+
+
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>‘MRgrowth’ provides tools for estimating body-size growth rates from
+mark-recapture data. It is intended for situations where individuals do
+not have known ages, a common scenario in field studies of reptiles and
+other long-lived animals, and it has been designed to be as simple and
+easy to use as possible.</p>
+<p>‘MRgrowth’ supports three growth models:</p>
+<ul>
+<li><strong>von Bertalanffy</strong> (<code>&quot;vb&quot;</code>; using the
+Faben’s reformulation)</li>
+<li><strong>Gompertz</strong> (<code>&quot;gompertz&quot;</code>)</li>
+<li><strong>Logistic</strong> (<code>&quot;logistic&quot;</code>)</li>
+</ul>
+<p>This vignette walks through a complete workflow using a turtle
+mark-recapture dataset.</p>
+<hr />
+</div>
+<div id="example-data" class="section level2">
+<h2>Example data</h2>
+<p>‘MRgrowth’ includes a built-in example data set <code>MRdata</code>,
+which contains mark-recapture data for a turtle population. Each row
+represents a single capture event for an individual.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(MRgrowth)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">data</span>(MRdata)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">head</span>(MRdata)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt;    id size       date</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co">#&gt; 1  t1  124 2019-06-06</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co">#&gt; 2  t1  256 2025-06-13</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; 3 t10  108 2020-07-28</span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; 4 t10  268 2025-06-14</span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; 5 t11  139 2019-06-08</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; 6 t11  166 2020-07-24</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="fu">str</span>(MRdata)</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; &#39;data.frame&#39;:    43 obs. of  3 variables:</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt;  $ id  : chr  &quot;t1&quot; &quot;t1&quot; &quot;t10&quot; &quot;t10&quot; ...</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt;  $ size: int  124 256 108 268 139 166 NA 193 200 200 ...</span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt;  $ date: Date, format: &quot;2019-06-06&quot; &quot;2025-06-13&quot; ...</span></span></code></pre></div>
+<p>The data set contains three columns:</p>
+<ul>
+<li><code>id</code> — a unique identifier for each individual</li>
+<li><code>date</code> — the date of the capture event (in Date format;
+POSIX formats with associated times are also supported)</li>
+<li><code>size</code> — the body size of the individual at capture (the
+example is in mm, but any units are acceptable)</li>
+</ul>
+<p>Some individuals were captured more than twice, and there are some
+missing values. ‘MRgrowth’ handles both situations through the
+<code>format.data()</code> function described below.</p>
+<hr />
+</div>
+<div id="step-1-format-the-data" class="section level2">
+<h2>Step 1: Format the data</h2>
+<p>Raw mark-recapture data are typically in long format (one row per
+capture event), but ‘MRgrowth’ requires a wide format (one row per pair
+of capture events). The <code>format.data()</code> function handles this
+conversion. Filtering for NAs and individuals that were only captured
+once is handled internally and you do not need to filter the data
+beforehand (see below).</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>formatted.data <span class="ot">&lt;-</span> <span class="fu">format.data</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="at">x        =</span> MRdata,</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">id.col   =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">date.col =</span> <span class="st">&quot;date&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="at">size.col =</span> <span class="st">&quot;size&quot;</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="at">units    =</span> <span class="st">&quot;years&quot;</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">retain   =</span> <span class="st">&quot;max&quot;</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="fu">head</span>(formatted.data)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;    id size1 size2      date1      date2          td</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; 1  t1   124   256 2019-06-06 2025-06-13 6.024657534</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; 2 t10   108   268 2020-07-28 2025-06-14 4.882191781</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; 3 t11   139   166 2019-06-08 2020-07-24 1.128767123</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; 4 t12   193   197 2021-06-14 2021-08-29 0.208219178</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; 5 t13   234   258 2020-07-29 2021-02-23 0.572602740</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; 6 t14   412   413 2022-06-24 2022-06-27 0.008219178</span></span></code></pre></div>
+<p>The output contains one row per pair of capture events, with columns
+for:</p>
+<ul>
+<li><code>id</code> — individual identifier</li>
+<li><code>size1</code> — size at first capture</li>
+<li><code>size2</code> — size at recapture</li>
+<li><code>date1</code> / <code>date2</code> — dates of each capture</li>
+<li><code>td</code> — time elapsed between captures in the units you
+specified</li>
+</ul>
+<p>Only the size1, size2, and td columns are needed for subsequent
+functions. The date1 and date2 columns are provided in case users need
+to match this output with other aspects of their data.</p>
+<p><strong>Note:</strong> Sizes can be in any units you like, and those
+units will be carried throughout all subsequent functions. Thus, if you
+enter your data in mm, all results are for mm. Likewise, whatever time
+unit you set in <code>format.data()</code> will be the time unit for all
+subsequent functions and results.</p>
+<div id="handling-multiple-recaptures" class="section level3">
+<h3>Handling multiple recaptures</h3>
+<p>The <code>retain</code> argument controls what happens when an
+individual was captured more than twice. As a general rule, individuals
+should only be included once to avoid pseudoreplication unless you are
+running a model with an error structure that handles replication per
+individual (those models are not currently supported in ‘MRgrowth’)</p>
+<ul>
+<li><code>&quot;max&quot;</code> (default) — uses the first and last capture,
+maximizing the time interval and therefore the information available for
+estimating growth. This is recommended in most situations.</li>
+<li><code>&quot;random&quot;</code> — randomly selects two captures. Use the
+<code>seed</code> argument for reproducibility.</li>
+<li><code>&quot;all&quot;</code> — retains all consecutive pairs of captures
+(e.g., captures 1&amp;2, 2&amp;3, 3&amp;4). Note that this introduces
+<strong>pseudoreplication</strong> because measurements from the same
+individual are not independent, and should be used with caution.</li>
+</ul>
+</div>
+<div id="nas-and-data-filtering" class="section level3">
+<h3>NAs and data filtering</h3>
+<p>Any capture events with missing data are removed before the
+<code>retain</code> argument is applied. This means that if an
+individual was captured three times but had missing size data at the
+first capture, the function will use the second and third captures even
+if <code>retain = &quot;max&quot;</code>.</p>
+<p>Additional, any individuals that were only measured once are filtered
+out of the data set.</p>
+<hr />
+</div>
+</div>
+<div id="step-2-fit-growth-models" class="section level2">
+<h2>Step 2: Fit growth models</h2>
+<p>The <code>calc.growth()</code> function is the primary function in
+‘MRgrowth’. It fits one or more growth models to the formatted data,
+returns the fitted values of asymptotic size (A) and growth rate (k),
+calculates bootstrapped confidence intervals, and optionally produces a
+plot of growth curves.</p>
+<div id="key-arguments" class="section level3">
+<h3>Key arguments</h3>
+<p><strong><code>size0</code></strong> — the body size at birth or
+hatching. This does not affect the estimates of A or k, but it does
+affect the predicted sizes at each age in <code>age.vect</code>. Use a
+species-typical birth or hatchling size. If you do not provide a value,
+the function will use half the smallest observed size, which may be
+unrealistic.</p>
+<p><strong><code>age.vect</code></strong> — a vector of ages for which
+predicted sizes and confidence intervals will be calculated. Choose a
+range that covers the full lifespan of your species. If not provided,
+the function defaults to ages 1 through 4 times the largest observed
+time interval, which may not cover the full age range. The number of
+values in this vector has very little impact on run time, so it is best
+to use fine-scale intervals (e.g., every year) to produce smooth
+curves.</p>
+<p><strong><code>models</code></strong> — a vector of models to run and
+evaluate (any combination of “vb”,“logistic”,“gompertz”). The default is
+to run and compare all three.</p>
+<p><strong><code>runs</code></strong> — 95% confidence intervals are
+calculated by bootstrapping, and the runs argument determines the number
+of bootstrap replicates (higher values = better estimates but longer run
+times). The default of 5000 is generally appropriate for publication.
+Lower values (e.g., 100) can be used during exploratory analysis to
+reduce run time. This argument only affects the confidence intervals,
+not the the actual estimates of A, k, or model diagnostics (e.g., (AIC).
+Therefore, for large data sets, you may want to do an initial run with
+bootstrapping essentially turned off by setting it to 1. Use that run to
+determine which model is the best fit, then run a second analysis using
+a high number of runs (e.g., 5000) and only the best fit model. Note
+that the seed argument is passed internally to <code>set.seed()</code>,
+so results are repeatable.</p>
+<p><strong><code>type</code></strong> — by default, ‘MRgrowth’ uses
+maximum likelihood (“ML”) estimation, but it can be changed to least
+squares (“OLS”). Usually, ML and OLS will produce identical results;
+however, OLS will not return AIC values. Occasionally, ML may result in
+convergence issues which are not present in OLS. Therefore, if an ML
+model does not converge, you may want to try it with OLS.</p>
+<p><strong><code>fixed.A</code></strong> — in a limited number of cases,
+you may want to evaluate only the k parameter and supply a fixed
+asymptotic value (A) based on existing knowledge (e.g., a different
+study of a different population). As a general rule, this is not
+advisable, but can be used in some cases such as small sample sizes.
+Interpreting comparisons of models with and without a fixed A value is
+complex. AICs are inherently penalized by the number of parameters
+involved; thus, models with fixed.A have fewer parameters, which will
+result in lower AICs unless the fit is substantially worse. As a result,
+if you run models with and without a fixed A, and the fixed values are
+close to the values that would have been estimated, you will get lower
+AICs even if the other parameters (k) do not actually fit as well. This
+is simply because you had one fewer parameter penalizing the AIC score.
+Further, for those AICs to be valid, the value of A must have been
+derived entirely independently (e.g., a different population). If it was
+based on a previous run or some aspect of the population being studied
+(e.g., max observed body size) then it is not independent and the AIC
+score has not been accurately penalized for the number of parameters. To
+help with this, two sets of AIC scores are returned when a value is
+supplied for fixed.A. The “fixed” scores were calculated based on two
+parameters being estimated (k and sigma). These are the “correct” AICs
+for models with a fixed A, but they come with the caveats described
+above. The “AIC” and “AICc” columns contain the AICs based on three
+parameters being estimated (A, k, and sigma), and may be more
+appropriate if the selection of A was in anyway biased. Other model
+diagnostics like convergence issues and NLL should also be
+consulted.</p>
+<p><strong><code>other arguments</code></strong> — The other inputs are
+set to reasonable defaults and, in most cases, they do not need to be
+altered. Indeed, in most cases, only the data set, size0, and age.vect
+need to be supplied for a useful run (assuming your data is the output
+of <code>format.data()</code>).</p>
+<p>Adjusting initial.A and initial.k can result in slight improvements
+in run time, but they are generally not noticeable. In concept,
+initial.A and initial.k values could affect convergence in the ML
+models, but to avoid this <code>calc.growth()</code> internally uses the
+initial values in an OLS model to produce suitable inputs for an ML
+model, and the final results are based on the ML model. So, in practice,
+initial values have no effect on the final result.</p>
+<hr />
+</div>
+<div id="basic-usage" class="section level3">
+<h3>Basic usage</h3>
+<p>Let’s run a simple comparison of all three models, looking at the
+expected size at ages 1-50 (years), with a hatchling size of 50 mm. For
+this example, we will keep runs low (100) to reduce run time, but for
+actual analyses, you want several thousand runs. Most values will be
+left on their default settings.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Using low runs for vignette build speed</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">calc.growth</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">x           =</span> formatted.data,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">size0       =</span> <span class="dv">50</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">age.vect    =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">50</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="at">models      =</span> <span class="fu">c</span>(<span class="st">&quot;vb&quot;</span>, <span class="st">&quot;gompertz&quot;</span>, <span class="st">&quot;logistic&quot;</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="at">type        =</span> <span class="st">&quot;ML&quot;</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="at">runs        =</span> <span class="dv">100</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="at">return.plot =</span> <span class="cn">TRUE</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+</div>
+</div>
+<div id="step-3-examine-the-output" class="section level2">
+<h2>Step 3: Examine the output</h2>
+<p><code>calc.growth()</code> returns a list with two elements.</p>
+<div id="parameters" class="section level3">
+<h3>Parameters</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>results<span class="sc">$</span>parameters</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt;      model        A  A.lower  A.upper         k    k.lower   k.upper</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; 1       vb 403.7077 377.8327 455.7548 0.1365507 0.09945302 0.1816731</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; 2 gompertz 396.6738 375.5141 430.7656 0.2029850 0.15379676 0.2518096</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; 3 logistic 393.0270 373.9270 419.7161 0.2835795 0.22354195 0.3506872</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;   convergence      NLL      AIC     AICc</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 1           0 73.97743 153.9549 155.6692</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 2           0 74.37535 154.7507 156.4650</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 3           0 75.65250 157.3050 159.0193</span></span></code></pre></div>
+<p>Each row contains the fitted parameters and diagnostics for one
+model:</p>
+<ul>
+<li><strong><code>A</code></strong> — the estimated asymptotic size.
+Note that A is an average asymptotic size for the population. Thus, you
+will probably have some individuals larger than A.</li>
+<li><strong><code>k</code></strong> — the growth rate coefficient.
+Higher values indicate faster growth toward the asymptote.</li>
+<li><strong><code>A.lower</code> / <code>A.upper</code></strong> and
+<strong><code>k.lower</code> / <code>k.upper</code></strong> — the 95%
+bootstrapped confidence intervals for each parameter.</li>
+<li><strong><code>convergence</code></strong> — a code from
+<code>optim()</code>. A value of <code>0</code> indicates the optimizer
+converged successfully. Any other value indicates a convergence issue
+and the results should be treated cautiously.</li>
+<li><strong><code>NLL</code></strong> — the negative log-likelihood of
+the fitted model (only returned if type = “ML” [default]).</li>
+<li><strong><code>SS</code></strong> — the sum of squares of the fitted
+model (only returned if type = “SS”).</li>
+<li><strong><code>AIC</code></strong> /
+<strong><code>AICc</code></strong> — information criteria for model
+comparison (only returned if type = “ML” [default]; see the fixed.A
+section in step 2).</li>
+</ul>
+</div>
+<div id="sizes-at-ages" class="section level3">
+<h3>Sizes at ages</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">head</span>(results<span class="sc">$</span>sizes.at.ages)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt;   model age      size    upper     lower</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; 1    vb   1  95.14652 104.5690  84.46875</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; 2    vb   2 134.53064 149.9991 115.61696</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; 3    vb   3 168.88785 188.3299 143.76454</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; 4    vb   4 198.85977 220.5695 169.38923</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; 5    vb   5 225.00614 248.1579 192.65128</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; 6    vb   6 247.81524 270.9825 213.75608</span></span></code></pre></div>
+<p>This data frame contains the predicted size at each age in
+<code>age.vect</code> for each model, along with the upper and lower
+bootstrapped 95% confidence intervals. These are the data behind the
+growth curve plot and are available for more refined plotting in ggplot2
+or other graphing software.</p>
+<hr />
+</div>
+</div>
+<div id="step-4-compare-models" class="section level2">
+<h2>Step 4: Compare models</h2>
+<p>When multiple models are fitted, the AIC and AICc values in
+<code>results$parameters</code> can be used to compare them. Lower
+values indicate a better fit relative to model complexity.</p>
+<p>NLL or SS values can also be useful (lower values = better fits).</p>
+<p>Make sure to check the convergence column. Values other than 0
+indicate convergence issues and generally should not be trusted even if
+they have low AICs.</p>
+<p>In this case, no models had convergence issues and the ‘vb’ (von
+Bertalanffy) appears to be the best fit, so we will use it in all
+subsequent steps.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co">#look at model diagnostics</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">print</span>(results<span class="sc">$</span>parameters)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt;      model        A  A.lower  A.upper         k    k.lower   k.upper</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; 1       vb 403.7077 377.8327 455.7548 0.1365507 0.09945302 0.1816731</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; 2 gompertz 396.6738 375.5141 430.7656 0.2029850 0.15379676 0.2518096</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; 3 logistic 393.0270 373.9270 419.7161 0.2835795 0.22354195 0.3506872</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt;   convergence      NLL      AIC     AICc</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; 1           0 73.97743 153.9549 155.6692</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; 2           0 74.37535 154.7507 156.4650</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; 3           0 75.65250 157.3050 159.0193</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co"># Extract parameters from the best-fitting model</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>best.model <span class="ot">&lt;-</span> results<span class="sc">$</span>parameters[<span class="fu">which</span>(results<span class="sc">$</span>parameters<span class="sc">$</span>model<span class="sc">==</span><span class="st">&quot;vb&quot;</span>), ]</span></code></pre></div>
+<p>Additional checks can be performed by using the resulting model
+parameters and the <code>age.at.size()</code> and
+<code>size.at.age()</code> functions (see Step 5)</p>
+<hr />
+</div>
+<div id="step-5-additional-utility-functions" class="section level2">
+<h2>Step 5: Additional utility functions</h2>
+<p>Once you have determined the best fit model, it is a good idea to
+interrogate it further to see how well it actually fits the data. Simply
+being the “best” model out of the three we tried does not mean that the
+model is actually a good fit (it may simply be not as bad as the
+others). This section first walks introduces some aditional functions,
+then explains how to use them to interrogate your model.</p>
+<div id="predicted-size-at-a-given-age" class="section level3">
+<h3>Predicted size at a given age</h3>
+<p>Once you have estimates of A and k, you can use
+<code>size.at.age()</code> to predict the size of an individual at any
+age.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co">#calculate expected sizes for a 10, 20 and 30 year old turtle</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#note that the model argument specifies that we are using a vb model</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">size.at.age</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">A     =</span> best.model<span class="sc">$</span>A,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">k     =</span> best.model<span class="sc">$</span>k,</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">age   =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>),</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="at">size0 =</span> <span class="dv">50</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="at">model =</span> <span class="st">&quot;vb&quot;</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt; [1] 313.4234 380.6626 397.8254</span></span></code></pre></div>
+<p>This will give the same results as the $sizes.at.ages output from
+<code>calc.growth()</code>, but you can use it to examine different
+sizes, different birth/hatching sizes, or slight variations in A and
+k.</p>
+</div>
+<div id="predicted-age-at-a-given-size" class="section level3">
+<h3>Predicted age at a given size</h3>
+<p>Once you have estimates of A and k, you can use
+<code>age.at.size()</code> to estimate the age of an individual based on
+its size.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#Estimate the age (years) of a 150, 250, and 350 mm turtle</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#note that the model argument specifies that we are using a vb model</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="fu">age.at.size</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">A     =</span> best.model<span class="sc">$</span>A,</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">k     =</span> best.model<span class="sc">$</span>k,</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">size  =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">250</span>, <span class="dv">350</span>),</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="at">size0 =</span> <span class="dv">50</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  <span class="at">model =</span> <span class="st">&quot;vb&quot;</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; [1]  2.433440  6.103358 13.803764</span></span></code></pre></div>
+<p>Note that ages cannot be calculated for sizes greater than A; these
+will return <code>NaN</code>.</p>
+</div>
+<div id="predicted-size-after-a-time-interval" class="section level3">
+<h3>Predicted size after a time interval</h3>
+<p>The three growth functions (<code>vb()</code>,
+<code>gompertz()</code>, <code>logistic()</code>) can also be used
+directly to predict the size of an individual after a given time
+interval, starting from a known size. Note again that all units
+(including time) should be the same as the initial units used in
+<code>format.data()</code>.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># Predict size of a 200 mm turtle after 3 years using the vb model</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="co">#note that unlike most functions in &#39;MRgrowth&#39;, each model as a separate function, rather than specifying the model in a single function</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="fu">vb</span>(</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">A     =</span> best.model<span class="sc">$</span>A,</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="at">k     =</span> best.model<span class="sc">$</span>k,</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="at">size1 =</span> <span class="dv">200</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="at">td    =</span> <span class="dv">3</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>)</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; [1] 268.47</span></span></code></pre></div>
+</div>
+<div id="further-model-interrogations" class="section level3">
+<h3>Further model interrogations</h3>
+<p>You can use these functions to perform further checks on your
+model.</p>
+<div id="comparing-observed-and-predicted-sizes-at-recapture" class="section level4">
+<h4>Comparing observed and predicted sizes at recapture</h4>
+<p>We can use the size1 and time difference in our formatted input data
+to predict what size turtles should be at recapture. We can then compare
+those sizes to the size2 data to see how well the model predicted
+them.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>predicted.size2 <span class="ot">&lt;-</span> <span class="fu">vb</span>(</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">A     =</span> best.model<span class="sc">$</span>A,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">k     =</span> best.model<span class="sc">$</span>k,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">size1 =</span> formatted.data<span class="sc">$</span>size1, <span class="co">#use size 1 data</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">td    =</span> formatted.data<span class="sc">$</span>td <span class="co">#use time difference in the data</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="fu">plot</span>(<span class="at">x =</span> formatted.data<span class="sc">$</span>size2,</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>     <span class="at">y =</span> predicted.size2,</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">&quot;Observed size2&quot;</span>,</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>     <span class="at">ylab =</span> <span class="st">&quot;Estimated size2&quot;</span>,</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>     <span class="at">pch =</span> <span class="dv">16</span>,</span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>     <span class="at">col =</span> <span class="st">&quot;blue&quot;</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>     <span class="at">bg  =</span> <span class="st">&quot;white&quot;</span>,</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>     <span class="at">panel.first =</span> <span class="fu">rect</span>(<span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">1</span>], <span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">3</span>],</span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a>                        <span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">2</span>], <span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">4</span>],</span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a>                        <span class="at">col =</span> <span class="st">&quot;white&quot;</span>))</span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="fu">abline</span>(<span class="fu">lm</span>(predicted.size2 <span class="sc">~</span> formatted.data<span class="sc">$</span>size2),</span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a>       <span class="at">col =</span> <span class="st">&quot;black&quot;</span>,</span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a>       <span class="at">lwd =</span> <span class="dv">1</span>)</span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a>r2 <span class="ot">&lt;-</span> <span class="fu">summary</span>(<span class="fu">lm</span>(predicted.size2 <span class="sc">~</span> formatted.data<span class="sc">$</span>size2))<span class="sc">$</span>r.squared</span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">&quot;topleft&quot;</span>,</span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a>       <span class="at">legend =</span> <span class="fu">bquote</span>(R<span class="sc">^</span><span class="dv">2</span> <span class="sc">==</span> .(<span class="fu">round</span>(r2, <span class="dv">4</span>))),</span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a>       <span class="at">bty    =</span> <span class="st">&quot;n&quot;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>Here you can see that the values match up pretty well with a high R2.
+So the model did a good job. If the R2 was low, it would indicate that
+even the “best” model is doing a poor job of fitting this data and
+should be treated with skepticism.</p>
+<p>Another important check is the spacing of the residuals along the
+line. If, for example, there were large deviations only on the left
+(small side), it would suggest that the model is doing a good job of
+estimating growth of large individuals, but struggling with small
+individuals.</p>
+<p><strong>Note:</strong> Because of the models’ math, for
+<code>vb()</code>, <code>gompertz()</code>, and <code>logistic()</code>
+any time that size1 is &lt; A, the estimated size will be less than size
+1. Therefore, you may want to either filter those out (the best option
+for R2 values) or replace them with size1 in the output.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co">#remove any individuals where size1 &gt; A</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>observed.size2.b <span class="ot">&lt;-</span> formatted.data<span class="sc">$</span>size2[<span class="fu">which</span>(formatted.data<span class="sc">$</span>size1 <span class="sc">&lt;</span> best.model<span class="sc">$</span>A)]</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>predicted.size2.b <span class="ot">&lt;-</span> predicted.size2[<span class="fu">which</span>(formatted.data<span class="sc">$</span>size1 <span class="sc">&lt;</span> best.model<span class="sc">$</span>A)]</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="fu">plot</span>(<span class="at">x =</span> observed.size2.b,</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>     <span class="at">y =</span> predicted.size2.b,</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">&quot;Observed size2&quot;</span>,</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>     <span class="at">ylab =</span> <span class="st">&quot;Estimated size2&quot;</span>,</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>     <span class="at">pch =</span> <span class="dv">16</span>,</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>     <span class="at">col =</span> <span class="st">&quot;blue&quot;</span>,</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>     <span class="at">bg  =</span> <span class="st">&quot;white&quot;</span>,</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>     <span class="at">panel.first =</span> <span class="fu">rect</span>(<span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">1</span>], <span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">3</span>],</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>                        <span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">2</span>], <span class="fu">par</span>(<span class="st">&quot;usr&quot;</span>)[<span class="dv">4</span>],</span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>                        <span class="at">col =</span> <span class="st">&quot;white&quot;</span>))</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="fu">abline</span>(<span class="fu">lm</span>(predicted.size2.b <span class="sc">~</span> observed.size2.b),</span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>       <span class="at">col =</span> <span class="st">&quot;black&quot;</span>,</span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a>       <span class="at">lwd =</span> <span class="dv">1</span>)</span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a>r2 <span class="ot">&lt;-</span> <span class="fu">summary</span>(<span class="fu">lm</span>(predicted.size2.b <span class="sc">~</span> observed.size2.b))<span class="sc">$</span>r.squared</span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">&quot;topleft&quot;</span>,</span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a>       <span class="at">legend =</span> <span class="fu">bquote</span>(R<span class="sc">^</span><span class="dv">2</span> <span class="sc">==</span> .(<span class="fu">round</span>(r2, <span class="dv">4</span>))),</span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a>       <span class="at">bty    =</span> <span class="st">&quot;n&quot;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<div id="comparing-observed-and-predicted-sizes-and-ages-for-individuals-with-known-age-data" class="section level5">
+<h5>Comparing observed and predicted sizes and ages for individuals with
+known-age data</h5>
+<p>If you have a subset of individuals with known ages, you can use the
+<code>size.at.age()</code> and <code>age.at.size()</code> functions to
+further check the models.</p>
+<p>Let’s say, for example, that in addition to the animals used to
+generate the models, we have 4 individuals of know ages. They are 5, 10,
+12, and 20 years old, and are 200, 320, 330, and 400 mm. Let’s start by
+using their ages to predict their sizes. We’ll convert the results into
+percent differences to make them easier to interpret.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>predicted.size <span class="ot">&lt;-</span> <span class="fu">size.at.age</span>(<span class="at">A=</span>best.model<span class="sc">$</span>A,</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>                              <span class="at">k=</span>best.model<span class="sc">$</span>k,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>                              <span class="at">age=</span><span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">10</span>,<span class="dv">12</span>,<span class="dv">20</span>),</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>                              <span class="at">size0=</span><span class="dv">50</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>                              <span class="at">model=</span><span class="st">&quot;vb&quot;</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#expected sizes given their ages</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="fu">print</span>(predicted.size)</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt; [1] 225.0061 313.4234 335.0000 380.6626</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">#percent difference between observed and predicted sizes</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="fu">print</span>((<span class="fu">c</span>(<span class="dv">200</span>,<span class="dv">320</span>,<span class="dv">330</span>,<span class="dv">400</span>)<span class="sc">-</span>predicted.size)<span class="sc">/</span><span class="fu">c</span>(<span class="dv">200</span>,<span class="dv">320</span>,<span class="dv">330</span>,<span class="dv">400</span>)<span class="sc">*</span><span class="dv">100</span>)</span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">#&gt; [1] -12.503071   2.055181  -1.515141   4.834361</span></span></code></pre></div>
+<p>Mostly, those size estimates line up pretty well. As a point of
+comparison, let’s do the same but with the logistic model, which did not
+fit as well.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>logistic.model <span class="ot">&lt;-</span> results<span class="sc">$</span>parameters[<span class="fu">which</span>(results<span class="sc">$</span>parameters<span class="sc">$</span>model<span class="sc">==</span><span class="st">&quot;logistic&quot;</span>), ]</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>predicted.size.logistic <span class="ot">&lt;-</span> <span class="fu">size.at.age</span>(<span class="at">A=</span>logistic.model<span class="sc">$</span>A,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>                              <span class="at">k=</span>logistic.model<span class="sc">$</span>k,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>                              <span class="at">age=</span><span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">10</span>,<span class="dv">12</span>,<span class="dv">20</span>),</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>                              <span class="at">size0=</span><span class="dv">50</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>                              <span class="at">model=</span><span class="st">&quot;logistic&quot;</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#predicted sizes based on the logistic model</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="fu">print</span>(predicted.size.logistic)</span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="co">#&gt; [1] 147.6557 280.2290 319.9807 383.9592</span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="co">#percent difference between observed and predicted sizes for the logistic model</span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="fu">print</span>((<span class="fu">c</span>(<span class="dv">200</span>,<span class="dv">320</span>,<span class="dv">330</span>,<span class="dv">400</span>)<span class="sc">-</span>predicted.size.logistic)<span class="sc">/</span><span class="fu">c</span>(<span class="dv">200</span>,<span class="dv">320</span>,<span class="dv">330</span>,<span class="dv">400</span>)<span class="sc">*</span><span class="dv">100</span>)</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a><span class="co">#&gt; [1] 26.172125 12.428434  3.036141  4.010198</span></span></code></pre></div>
+<p>These estimates are much further off, especially for smaller
+individuals, which makes sense, given that the logistic model did not
+fit as well.</p>
+<p>Now we can invert things and look at the expected ages for those
+sizes.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>predicted.age <span class="ot">&lt;-</span> <span class="fu">age.at.size</span>(<span class="at">A=</span>best.model<span class="sc">$</span>A,</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>                              <span class="at">k=</span>best.model<span class="sc">$</span>k,</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>                              <span class="at">size=</span><span class="fu">c</span>(<span class="dv">200</span>,<span class="dv">320</span>,<span class="dv">330</span>,<span class="dv">400</span>),</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>                              <span class="at">size0=</span><span class="dv">50</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>                              <span class="at">model=</span><span class="st">&quot;vb&quot;</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="fu">print</span>(predicted.age)</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="co">#&gt; [1]  4.040877 10.553877 11.485572 33.379912</span></span></code></pre></div>
+<p>Again, not too bad, suggesting that that the vb model is doing a good
+job.</p>
+<hr />
+</div>
+</div>
+</div>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Edmonds, D., et al. (2021). Growth and population structure of a
+long-lived reptile. <em>PLOS ONE</em>. <a href="doi:10.1371/journal.pone.0259978" class="uri">doi:10.1371/journal.pone.0259978</a></p>
+<p>von Bertalanffy, L. (1957). Quantitative laws in metabolism and
+growth. <em>The Quarterly Review of Biology</em>, 32, 217–231.</p>
+<p>Fabens, A.J. (1965). Properties and fitting of the von Bertalanffy
+growth curve. <em>Growth</em>, 29, 265–289.</p>
+<p>Gompertz, B. (1833). On the nature of the function expressive of the
+law of human mortality, and on a new mode of determining the value of
+life contingencies. <em>Philosophical Transactions of the Royal Society
+of London</em>, 123, 252–253.</p>
+<p>Schoener, T.W. and Schoener, A. (1978). Estimating and interpreting
+body-size growth in some Anolis lizards. <em>Copeia</em>, 1978,
+390–405.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
